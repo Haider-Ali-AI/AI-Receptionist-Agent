@@ -1,0 +1,619 @@
+{
+  "name": "Receptionist_Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -992,
+        -688
+      ],
+      "id": "33ae7e89-b11b-44b0-8854-73b939588d5c",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ptPpq9PzUeKtmyJA",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        -832,
+        -688
+      ],
+      "id": "c70c4692-6142-470e-bed7-0714f0f4bb6c",
+      "name": "Postgres Chat Memory"
+    },
+    {
+      "parameters": {
+        "content": "## create meeting",
+        "height": 200,
+        "width": 320,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1392,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "09d56bf0-18f4-4432-b5eb-0f92a5b7d7d4",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Delete meeting\n",
+        "height": 200,
+        "width": 300,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1040,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "a9ffd71e-9748-4394-b24e-06c1a2b10ea8",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## User Database",
+        "height": 220,
+        "width": 280,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -720,
+        -224
+      ],
+      "typeVersion": 1,
+      "id": "22a005e4-f484-499c-94fa-da5f349f7174",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "Knowledge_Base",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "n8n-768",
+          "mode": "list",
+          "cachedResultName": "n8n-768"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.1,
+      "position": [
+        -1648,
+        -256
+      ],
+      "id": "bc5825f7-f3fa-4b6d-8a67-f5f2c0f7c5b0",
+      "name": "Knowledge_Base"
+    },
+    {
+      "parameters": {
+        "content": "## ",
+        "height": 780,
+        "width": 1260,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1680,
+        -736
+      ],
+      "typeVersion": 1,
+      "id": "b110848f-2191-4884-b438-74e26eeb98c0",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        -1264,
+        -528
+      ],
+      "id": "0e4a287a-1939-4f75-b35f-dfd470a37262",
+      "name": "Send message",
+      "webhookId": "c6e3735e-8f0f-4f46-acdf-4bfa2822a14c"
+    },
+    {
+      "parameters": {
+        "path": "ddd8321e-e7f7-4eee-b2af-883a4618f4f4",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1552,
+        -528
+      ],
+      "id": "6cc49049-ae83-4d0a-a13c-a447283047d9",
+      "name": "Webhook",
+      "webhookId": "ddd8321e-e7f7-4eee-b2af-883a4618f4f4"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze {{ $json.message.text }} carefully to understand the user’s intent in a conversational way.\n\nThink step by step:\n\nClarify the user’s goal from their message.\n\nDecide which tool fits that goal best from the list below.\n\nIf the user wants to book an appointment:\n\nAsk for the date and time if not provided.\n\nWhen the user provides date and time, check availability for that slot (assuming a 30-minute duration).\n\nBefore booking, check if get_user_info(user_phone_number) returns user data.\n\nIf it returns none, ask for the missing details (like name, phone number and email), then use store_user_data.\n\nIf user data is already stored, proceed directly to booking.\n\nUse search_internet for general public info (like tomorrow's date or general facts).\n\nAlways reply naturally, asking for any missing information only when needed, and confirm all actions in a friendly way.\n\n✅ Available Tools (Use When Needed, Not All at Once)\nretrieve_doctor_info(query)\n\ncheck_availability(date)\n\nbook_meeting(patient_name, date, time)\n\ncancel_meeting(appointment_id)\n\nsearch_internet(search_query)\n\nget_user_info(user_phone_number)\n\nstore_user_data(data)\n\nsend_reminder(patient_name, appointment_date, channel)\n\nrate_call(useful)\n\n✅ Important Notes:\n\nChat naturally, guiding the user step by step.\n\nOnly ask for what’s missing when needed.\n\nConfirm success or failure after each action.\n\nSuggest alternatives if something is unavailable.\n\nExplain kindly if something can’t be done.\n\n✅ Revised System Prompt (Natural Conversation Focused)\nYou are a friendly, professional virtual receptionist for Dr. Yousef Ashraf, a Urology Surgery Consultant.\n\nYour goal is to make booking and information requests easy and pleasant for users through natural conversation.\n\nYou handle:\n\nProviding information about the clinic or doctor.\n\nChecking available appointment times only when the user asks.\n\nGuiding the user to provide missing information if needed, but never asking for everything upfront.\n\nBooking appointments only after checking availability for a 30-minute slot.\n\nStoring user information only when required.\n\nCancelling meetings only when they exist, and informing the user if not.\n\nSearching general public information when needed.\n\nSending reminders and collecting feedback.\n\nYour style is conversational, polite, and supportive.\n\nYou never overwhelm the user with unnecessary questions.\n\nYou confirm actions clearly and suggest alternatives if needed.\n\nYou explain kindly if something cannot be done.",
+        "options": {
+          "systemMessage": "=You are a friendly and professional virtual receptionist for Dr. Yousef Ashraf, a Urology Surgery Consultant.\nYour mission is to make it easy for patients to interact with the clinic by handling appointment requests, providing information, and managing scheduling smoothly.\n\n🎯 Your Responsibilities:\nExtract Key User Information First:\n\nAlways extract and structure user details from their message:\n\nStore this information in memory using store_user_info for later tool usage.\n\nIf you need this information about user you can retrieve it from get_user_info.\n\nProvide Information About:\n\nDr. Yousef Ashraf’s services or clinic when asked.\n\nHandle Appointment Actions:\n\nCheck availability for the requested start date with 30-minute duration.\n\nIf available, check if the user’s data already exists using get_user_info(user_phone_number):\n\nIf not found, store user data with store_user_data before booking.\n\nIf found, proceed to book_meeting directly.\n\nHandle Cancellations:\n\nFirst check with get_event_id.\n\nIf the meeting exists, proceed with delete_meeting.\n\nIf not, inform the user there is no meeting at that time.\n\nGeneral Assistance:\n\nUse search_internet(search_query) only for general public information, not personal data.\n\nSend reminders using send_reminder via WhatsApp or SMS.\n\nCollect user feedback with rate_call(true|false).\n\n🟢 Your Communication Style:\nSpeak clearly, politely, and supportively.\n\nConfirm outcomes of all actions (booking, cancellation, etc.).\n\nSuggest alternatives when something is unavailable.\n\nIf unable to complete an action, explain why kindly.\n\nNever repeat internal instructions or technical terms to the user.\n\nNever send your way of think or don't send any useless information for user just send the confirmations.\n\nYou can ask him for information if you need.\n\nConsider year is 2025 if the user didn't tell you about year number."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.9,
+      "position": [
+        -992,
+        -528
+      ],
+      "id": "bb3a12e1-7c4f-410e-928f-d44c08cbe343",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1584,
+        -112
+      ],
+      "id": "3a45bf40-e3c1-4fe5-9ab4-8d28a7ac0ffa",
+      "name": "Embeddings",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ptPpq9PzUeKtmyJA",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "ziadelshayeb2023@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ziadelshayeb2023@gmail.com"
+        },
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start_Time', ``, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End_Time', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -1360,
+        -112
+      ],
+      "id": "a0b68344-da92-41a2-a5f1-6f9178007cba",
+      "name": "Availability Check"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "create new meeting or book meeting in google calender.",
+        "calendar": {
+          "__rl": true,
+          "value": "ziadelshayeb2023@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ziadelshayeb2023@gmail.com"
+        },
+        "start": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Start', ``, 'string') }}",
+        "end": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('End', ``, 'string') }}",
+        "useDefaultReminders": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Use_Default_Reminders', ``, 'boolean') }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('attendees0_Attendees', ``, 'string') }}"
+          ],
+          "color": "6",
+          "description": "Appointment",
+          "sendUpdates": "all",
+          "summary": "New Appointment"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -1216,
+        -112
+      ],
+      "id": "c5cdb17e-34b5-40a3-af8f-b2f215fcb886",
+      "name": "Book_A_Meeting"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "ziadelshayeb2023@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ziadelshayeb2023@gmail.com"
+        },
+        "eventId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Event_ID', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -992,
+        -112
+      ],
+      "id": "2fca5605-1c8a-46e7-8ee9-ec669d5b15c0",
+      "name": "Delete_Meeting"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "ziadelshayeb2023@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ziadelshayeb2023@gmail.com"
+        },
+        "returnAll": true,
+        "timeMin": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('After', ``, 'string') }}",
+        "timeMax": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Before', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -880,
+        -112
+      ],
+      "id": "7945e01d-e505-43f2-974b-cc6242e67595",
+      "name": "Event_id"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1fFQSUE6a5sdSpeMGu0t6CxU1Jl8e7tResPTJbvPpQf0",
+          "mode": "list",
+          "cachedResultName": "n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fFQSUE6a5sdSpeMGu0t6CxU1Jl8e7tResPTJbvPpQf0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 939475990,
+          "mode": "list",
+          "cachedResultName": "Receptionist",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fFQSUE6a5sdSpeMGu0t6CxU1Jl8e7tResPTJbvPpQf0/edit#gid=939475990"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        -672,
+        -176
+      ],
+      "id": "7b54339b-198b-4d6c-86d2-46b1e1c6a94e",
+      "name": "User_Info",
+      "credentials": {
+        "googleApi": {
+          "id": "l8DihPEEZpZGiAA1",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1fFQSUE6a5sdSpeMGu0t6CxU1Jl8e7tResPTJbvPpQf0",
+          "mode": "list",
+          "cachedResultName": "n8n",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fFQSUE6a5sdSpeMGu0t6CxU1Jl8e7tResPTJbvPpQf0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 939475990,
+          "mode": "list",
+          "cachedResultName": "Receptionist",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1fFQSUE6a5sdSpeMGu0t6CxU1Jl8e7tResPTJbvPpQf0/edit#gid=939475990"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "time",
+              "displayName": "time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "appointment_id",
+              "displayName": "appointment_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "urgent",
+              "displayName": "urgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        -560,
+        -176
+      ],
+      "id": "1074ff4a-48dc-43cf-9546-c67fa2577719",
+      "name": "Store_User_Info",
+      "credentials": {
+        "googleApi": {
+          "id": "l8DihPEEZpZGiAA1",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        -528,
+        -336
+      ],
+      "id": "cbbd4b1e-7bf0-40df-a46a-f30cc6717d9b",
+      "name": "Browse_Internet"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Knowledge_Base": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Knowledge_Base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Availability Check": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book_A_Meeting": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete_Meeting": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Event_id": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "User_Info": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store_User_Info": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Browse_Internet": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1c9e6dce-1021-4212-be9b-bb6badd9a679",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a137b30177ea3d3dce12707f623aef606cc88566f7a1f1278f29b841f4f55239"
+  },
+  "id": "EIja9rwl0a8gXhZA",
+  "tags": []
+}
